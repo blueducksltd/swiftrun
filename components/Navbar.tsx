@@ -10,6 +10,8 @@ import { FiX } from 'react-icons/fi';
 import { useDownloadApp } from '@/stores/DownloadAppProvider';
 import { STORE_LINKS } from '@/app/util/data';
 import QrCodeComp from './QrCodeComp';
+import { isChristmasTheme } from '@/lib/seasonal-theme';
+import ChristmasNavbar from './christmas/ChristmasNavbar';
 
 
 function getOS(): "android" | "ios" | "mac" | "windows" | "linux" | "" {
@@ -22,7 +24,15 @@ function getOS(): "android" | "ios" | "mac" | "windows" | "linux" | "" {
   if (/Linux/.test(ua)) return 'linux';
   return '';
 }
+
 export default function Navbar() {
+  if (isChristmasTheme()) {
+    return <ChristmasNavbar />;
+  }
+  return <DefaultNavbar />;
+}
+
+function DefaultNavbar() {
   const links: { href: string; label: string }[] = [{
     href: '/about',
     label: 'Download app',
