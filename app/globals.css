@@ -287,3 +287,67 @@ h1 {
   outline: 3px solid #066ac0;
   border-radius: 0.75rem;
 }
+
+/* Seasonal Christmas Theme Animations (scoped, zero impact on default theme) */
+@keyframes christmas-snowfall {
+  0% {
+    transform: translate3d(0, -10%, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.85);
+  }
+  88% {
+    opacity: var(--flake-opacity, 0.85);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 28px), 108vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-sway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes christmas-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.christmas-snowflake {
+  animation-name: christmas-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.christmas-sway {
+  transform-origin: top center;
+  animation: christmas-sway 5.5s ease-in-out infinite;
+}
+
+.christmas-twinkle {
+  animation: christmas-twinkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake,
+  .christmas-sway,
+  .christmas-twinkle {
+    animation: none !important;
+  }
+}
