@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { del } from "@vercel/blob";
 import clientPromise from "@/lib/mongodb";
 import { isAdminRequest, unauthorized } from "@/lib/admin-auth";
+import { buildSiteFilter, parseSiteScope, SiteScope } from "@/lib/site";
 
 export const runtime = "nodejs";
 
@@ -12,13 +13,15 @@ type BlogInput = {
     category?: string;
     image?: string;
     status?: "Published" | "Draft";
+    site?: SiteScope;
 };
 
 export async function GET(request: NextRequest) {
     if (!isAdminRequest(request)) return unauthorized();
     try {
+        const site = parseSiteScope(new URL(request.url).searchParams.get("site"));
         const client = await clientPromise;
-        const blogs = await client.db("swiftrun").collection("blogs").find({}).sort({ createdAt: -1 }).toArray();
+        const blogs = await client.db("swiftrun").collection("blogs").find(buildSiteFilter(site)).sort({ createdAt: -1 }).toArray();
         return NextResponse.json(blogs.map((blog) => ({
             id: blog._id.toString(),
             title: blog.title,
@@ -28,6 +31,7 @@ export async function GET(request: NextRequest) {
             createdAt: blog.createdAt,
             date: new Date(blog.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
             status: blog.status,
+            site: parseSiteScope(blog.site),
         })));
     } catch (error) {
         console.error("Failed to load blogs:", error);
@@ -44,12 +48,13 @@ export async function POST(request: NextRequest) {
         const category = body.category?.trim() || "Product";
         const image = body.image?.trim() || "";
         const status = body.status === "Published" ? "Published" : "Draft";
+        const site = parseSiteScope(body.site);
 
         if (!title || !content) {
             return NextResponse.json({ error: "Title and content are required" }, { status: 400 });
         }
 
-        const blog = { title, content, category, image, status, createdAt: new Date() };
+        const blog = { title, content, category, image, status, site, createdAt: new Date() };
         const client = await clientPromise;
         const result = await client.db("swiftrun").collection("blogs").insertOne(blog);
 

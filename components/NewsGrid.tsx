@@ -5,7 +5,7 @@ import Link from "next/link";
 import AnimationSection from "./AnimationSection";
 
 type Tab = "All" | "How Tos" | "News";
-type Blog = { id: string; title: string; content: string; category: string; image: string; date: string };
+type Blog = { id: string; title: string; content: string; category: string; image: string; date: string; site?: string };
 const tabs: Tab[] = ["All", "How Tos", "News"];
 
 function getExcerpt(content: string) {
@@ -19,9 +19,10 @@ export default function NewsGrid() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetch("/api/blogs").then(async (response) => {
+        fetch("/api/blogs?site=main", { cache: "no-store" }).then(async (response) => {
             if (!response.ok) throw new Error("Failed to load blogs");
-            setBlogs(await response.json() as Blog[]);
+            const data = (await response.json()) as Blog[];
+            setBlogs(data.filter((blog) => blog.site !== "uk"));
         }).catch(() => setBlogs([])).finally(() => setLoading(false));
     }, []);
 

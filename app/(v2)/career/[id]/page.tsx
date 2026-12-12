@@ -6,6 +6,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
+import { buildSiteFilter } from "@/lib/site";
 import CareerApplyButton from "@/components/CareerApplyButton";
 import { getSafeImageUrl, getAbsoluteImageUrl } from "@/lib/image-url";
 import { createCareerSlug, parseCareerSlug, slugify } from "@/lib/career-slug";
@@ -38,7 +39,7 @@ async function getCareer(slugOrId: string): Promise<CareerDetail | null> {
     if (targetSlug) {
         const allDb = await db
             .collection("careers")
-            .find({ status: "Published" })
+            .find({ status: "Published", ...buildSiteFilter("main") })
             .toArray();
         const matchedByTitle = allDb.find(
             (c) => slugify(c.title) === targetSlug
@@ -81,6 +82,7 @@ async function getCareer(slugOrId: string): Promise<CareerDetail | null> {
         const found = await db.collection("careers").findOne({
             _id: new ObjectId(idToTry),
             status: "Published",
+            ...buildSiteFilter("main"),
         });
         if (found) {
             return {

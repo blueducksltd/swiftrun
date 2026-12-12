@@ -30,6 +30,7 @@ export type Partner = {
 
 type Props = {
     type: 'blog' | 'partner'
+    site?: 'main' | 'uk'
     isSubmitting: boolean
     onClose: () => void
     onBlogSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -40,6 +41,7 @@ type Props = {
 
 export default function AdminComposer({
     type,
+    site = 'main',
     isSubmitting,
     onClose,
     onBlogSubmit,
@@ -48,6 +50,7 @@ export default function AdminComposer({
     initialPartner,
 }: Props) {
     const isBlog = type === 'blog'
+    const isUk = site === 'uk'
     const isEditing = isBlog ? Boolean(initialBlog) : Boolean(initialPartner)
 
     return (
@@ -59,30 +62,41 @@ export default function AdminComposer({
             >
                 <div className="flex items-start justify-between border-b border-[#edf1ef] pb-4">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#066ac0]">
-                            {isEditing
-                                ? isBlog
-                                    ? 'Update content'
-                                    : 'Update connection'
-                                : isBlog
-                                  ? 'New content'
-                                  : 'New connection'}
-                        </p>
+                        <div className="flex items-center gap-2">
+                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#066ac0]">
+                                {isEditing
+                                    ? isBlog
+                                        ? 'Update content'
+                                        : 'Update connection'
+                                    : isBlog
+                                      ? 'New content'
+                                      : 'New connection'}
+                            </p>
+                            <span
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                    isUk
+                                        ? 'bg-[#e9f2fb] text-[#066ac0]'
+                                        : 'bg-[#e6f4f1] text-[#267d73]'
+                                }`}
+                            >
+                                {isUk ? '🇬🇧 UK Site' : 'Main Site'}
+                            </span>
+                        </div>
                         <h2 className="mt-1 font-heading text-2xl font-bold text-[#0f242b]">
                             {isEditing
                                 ? isBlog
-                                    ? 'Edit blog post'
-                                    : 'Edit partner'
+                                    ? `Edit ${isUk ? 'UK ' : ''}blog post`
+                                    : `Edit ${isUk ? 'UK ' : ''}partner`
                                 : isBlog
-                                  ? 'Add a blog post'
-                                  : 'Add a partner'}
+                                  ? `Add a ${isUk ? 'UK ' : ''}blog post`
+                                  : `Add a ${isUk ? 'UK ' : ''}partner`}
                         </h2>
                         <p className="mt-1 text-sm text-[#819096]">
                             {isEditing
                                 ? 'Make your edits and save the updated information.'
                                 : isBlog
-                                  ? 'Write and format your story with the full WYSIWYG editor before publishing.'
-                                  : 'Add a business to your SwiftRun partner network.'}
+                                  ? `Write and format your ${isUk ? 'UK ' : ''}story with the full WYSIWYG editor before publishing.`
+                                  : `Add a business to your SwiftRun ${isUk ? 'UK ' : ''}partner network.`}
                         </p>
                     </div>
                     <button
@@ -103,6 +117,7 @@ export default function AdminComposer({
                     />
                 ) : (
                     <PartnerForm
+                        site={site}
                         isSubmitting={isSubmitting}
                         onSubmit={onPartnerSubmit}
                         onClose={onClose}
@@ -115,16 +130,19 @@ export default function AdminComposer({
 }
 
 function PartnerForm({
+    site = 'main',
     isSubmitting,
     onSubmit,
     onClose,
     initialPartner,
 }: {
+    site?: 'main' | 'uk'
     isSubmitting: boolean
     onSubmit: (event: FormEvent<HTMLFormElement>) => void
     onClose: () => void
     initialPartner?: Partner | null
 }) {
+    const isUk = site === 'uk'
     const isEditing = Boolean(initialPartner)
     const [imagePreview, setImagePreview] = useState<string>(() => {
         if (!initialPartner?.image) return ''
@@ -181,7 +199,7 @@ function PartnerForm({
                     required
                     name="name"
                     defaultValue={initialPartner?.name || ''}
-                    placeholder="e.g. The Green Basket"
+                    placeholder={isUk ? 'e.g. Camden Market Grocers' : 'e.g. The Green Basket'}
                     className="w-full rounded-xl border border-[#d9e5e1] px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
                 />
             </label>
@@ -207,7 +225,7 @@ function PartnerForm({
                     </span>
                     <input
                         name="location"
-                        defaultValue={initialPartner?.location || 'Lagos, NG'}
+                        defaultValue={initialPartner?.location || (isUk ? 'London, UK' : 'Lagos, NG')}
                         className="w-full rounded-xl border border-[#d9e5e1] px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
                     />
                 </label>
