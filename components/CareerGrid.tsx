@@ -1,5 +1,4 @@
 "use client";
-import { careers } from '@/app/util/data';
 import Link from 'next/link';
 import Image from 'next/image';
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -175,22 +174,65 @@ function getCategoryTheme(category: string) {
     }
 }
 
+function CareerCardSkeleton() {
+    return (
+        <div
+            aria-hidden="true"
+            className="relative flex w-full flex-col justify-between overflow-hidden rounded-[32px] bg-white border border-black/5 shadow-[0px_4px_30px_#0000000d] animate-pulse"
+        >
+            {/* Image Header Skeleton */}
+            <div className="relative h-52 w-full overflow-hidden bg-black/[0.06]">
+                <div className="absolute left-4 top-4 h-6 w-24 rounded-full bg-white/80" />
+                <div className="absolute right-4 top-4 h-6 w-16 rounded-full bg-black/10" />
+            </div>
+
+            {/* Card Body Skeleton */}
+            <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                <div>
+                    <div className="h-7 w-4/5 rounded-lg bg-black/[0.08]" />
+                    <div className="mt-2 h-7 w-1/2 rounded-lg bg-black/[0.06]" />
+
+                    {/* Tags Skeleton */}
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <div className="h-6 w-28 rounded-full bg-[#f1f6f4]" />
+                        <div className="h-6 w-20 rounded-full bg-[#f1f6f4]" />
+                    </div>
+                </div>
+
+                {/* Bottom CTA Bar Skeleton */}
+                <div className="mt-6 flex items-center justify-between border-t border-[#f0f4f2] pt-4">
+                    <div className="h-3.5 w-28 rounded-full bg-black/[0.08]" />
+                    <div className="h-9 w-9 rounded-full bg-[#e9f2fb]" />
+                </div>
+            </div>
+        </div>
+    )
+}
+
 export default function CareerGrid() {
     const [databaseCareers, setDatabaseCareers] = useState<CareerItem[]>([])
+    const [isLoading, setIsLoading] = useState(true)
     const [openDropdown, setOpenDropdown] = useState<'category' | 'location' | null>(null)
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
     const [selectedLocation, setSelectedLocation] = useState<string | null>(null)
     const [search, setSearch] = useState('')
     useEffect(() => {
+        let isMounted = true
         fetch('/api/careers')
             .then(async (response) => {
-                if (response.ok) setDatabaseCareers((await response.json()) as CareerItem[])
+                if (response.ok && isMounted) {
+                    setDatabaseCareers((await response.json()) as CareerItem[])
+                }
             })
             .catch(() => undefined)
+            .finally(() => {
+                if (isMounted) setIsLoading(false)
+            })
+        return () => {
+            isMounted = false
+        }
     }, [])
-    const availableCareers: CareerItem[] = databaseCareers.length
-        ? databaseCareers
-        : (careers as unknown as CareerItem[])
+    const availableCareers: CareerItem[] = databaseCareers
 
     const categoryOptions: DropdownOption[] = useMemo(() => {
         const unique = Array.from(new Set(availableCareers.map((c) => c.category)))
@@ -254,7 +296,7 @@ export default function CareerGrid() {
                 </div>
             </div>
 
-            {(selectedCategory || selectedLocation || search) && (
+            {!isLoading && (selectedCategory || selectedLocation || search) && (
                 <div className='px-0 md:px-20 pb-2 flex flex-wrap items-center gap-2 text-sm text-black/50'>
                     <span>{filteredCareers.length} result{filteredCareers.length === 1 ? '' : 's'}</span>
                     <button
@@ -271,109 +313,122 @@ export default function CareerGrid() {
                 </div>
             )}
 
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-8 my-16 p-0 md:p-5 md:pt-5'>
-                {filteredCareers.map((item, index) => {
-                    const safeImage = getSafeImageUrl(item.image)
-                    const theme = getCategoryTheme(item.category)
-                    const location = item.requirements?.[0]
-                    const employmentType = item.requirements?.[1]
+            <div
+                className='grid grid-cols-1 md:grid-cols-3 gap-8 my-16 p-0 md:p-5 md:pt-5'
+                aria-busy={isLoading}
+            >
+                {isLoading ? (
+                    Array.from({ length: 6 }).map((_, index) => (
+                        <CareerCardSkeleton key={`career-skeleton-${index}`} />
+                    ))
+                ) : (
+                    <>
+                        {filteredCareers.map((item, index) => {
+                            const safeImage = getSafeImageUrl(item.image)
+                            const theme = getCategoryTheme(item.category)
+                            const location = item.requirements?.[0]
+                            const employmentType = item.requirements?.[1]
 
-                    return (
-                        <Link
-                            href={`/career/${createCareerSlug(item.title)}`}
-                            key={item.id || index}
-                            className="group flex"
-                        >
-                            <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[32px] bg-white border border-black/5 shadow-[0px_4px_30px_#0000000d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0px_20px_40px_rgba(6,106,192,0.14)]">
-                                {/* Modern Image Header */}
-                                <div className="relative h-52 w-full overflow-hidden bg-[#063f70]">
-                                    {safeImage ? (
-                                        <>
-                                            <Image
-                                                src={safeImage}
-                                                alt={item.title}
-                                                fill
-                                                unoptimized
-                                                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                                            />
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/30" />
-                                        </>
-                                    ) : (
-                                        <div
-                                            className={`absolute inset-0 bg-gradient-to-br ${theme.gradient} flex items-center justify-center p-6 text-white`}
-                                        >
-                                            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-xl" />
-                                            <div className="absolute -left-10 -bottom-10 h-36 w-36 rounded-full bg-black/15 blur-xl" />
-                                            <div className="relative z-10 flex flex-col items-center justify-center text-center">
-                                                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md">
-                                                    <FiBriefcase className="h-6 w-6 text-white" />
+                            return (
+                                <Link
+                                    href={`/career/${createCareerSlug(item.title)}`}
+                                    key={item.id || index}
+                                    className="group flex"
+                                >
+                                    <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[32px] bg-white border border-black/5 shadow-[0px_4px_30px_#0000000d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0px_20px_40px_rgba(6,106,192,0.14)]">
+                                        {/* Modern Image Header */}
+                                        <div className="relative h-52 w-full overflow-hidden bg-[#063f70]">
+                                            {safeImage ? (
+                                                <>
+                                                    <Image
+                                                        src={safeImage}
+                                                        alt={item.title}
+                                                        fill
+                                                        unoptimized
+                                                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                                                    />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-black/30" />
+                                                </>
+                                            ) : (
+                                                <div
+                                                    className={`absolute inset-0 bg-gradient-to-br ${theme.gradient} flex items-center justify-center p-6 text-white`}
+                                                >
+                                                    <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-xl" />
+                                                    <div className="absolute -left-10 -bottom-10 h-36 w-36 rounded-full bg-black/15 blur-xl" />
+                                                    <div className="relative z-10 flex flex-col items-center justify-center text-center">
+                                                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md">
+                                                            <FiBriefcase className="h-6 w-6 text-white" />
+                                                        </div>
+                                                        <span className="mt-2 text-[11px] font-semibold tracking-wider uppercase text-white/80">
+                                                            SwiftRun Careers
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <span className="mt-2 text-[11px] font-semibold tracking-wider uppercase text-white/80">
-                                                    SwiftRun Careers
+                                            )}
+
+                                            {/* Floating Category Pill */}
+                                            <div className="absolute left-4 top-4 z-10">
+                                                <span className="inline-flex items-center rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#0f242b] shadow-sm backdrop-blur-md">
+                                                    {item.category}
+                                                </span>
+                                            </div>
+
+                                            {/* Floating Status Badge */}
+                                            <div className="absolute right-4 top-4 z-10">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#34d399] animate-pulse" />
+                                                    Hiring
                                                 </span>
                                             </div>
                                         </div>
-                                    )}
 
-                                    {/* Floating Category Pill */}
-                                    <div className="absolute left-4 top-4 z-10">
-                                        <span className="inline-flex items-center rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#0f242b] shadow-sm backdrop-blur-md">
-                                            {item.category}
-                                        </span>
-                                    </div>
+                                        {/* Card Body */}
+                                        <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                                            <div>
+                                                <h2 className="font-heading text-2xl font-bold text-[#0f242b] transition-colors group-hover:text-[#066ac0] line-clamp-2">
+                                                    {item.title}
+                                                </h2>
 
-                                    {/* Floating Status Badge */}
-                                    <div className="absolute right-4 top-4 z-10">
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#34d399] animate-pulse" />
-                                            Hiring
-                                        </span>
-                                    </div>
-                                </div>
+                                                {/* Requirements / Tags */}
+                                                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#52636a]">
+                                                    {location && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f4] px-3 py-1 font-medium text-[#2d4249]">
+                                                            <FiMapPin className="text-[#066ac0]" />
+                                                            {location}
+                                                        </span>
+                                                    )}
+                                                    {employmentType && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f4] px-3 py-1 font-medium text-[#2d4249]">
+                                                            <FiBriefcase className="text-[#066ac0]" />
+                                                            {employmentType}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
 
-                                {/* Card Body */}
-                                <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
-                                    <div>
-                                        <h2 className="font-heading text-2xl font-bold text-[#0f242b] transition-colors group-hover:text-[#066ac0] line-clamp-2">
-                                            {item.title}
-                                        </h2>
-
-                                        {/* Requirements / Tags */}
-                                        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#52636a]">
-                                            {location && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f4] px-3 py-1 font-medium text-[#2d4249]">
-                                                    <FiMapPin className="text-[#066ac0]" />
-                                                    {location}
+                                            {/* Bottom CTA Bar */}
+                                            <div className="mt-6 flex items-center justify-between border-t border-[#f0f4f2] pt-4">
+                                                <span className="text-xs font-bold text-[#066ac0] group-hover:underline">
+                                                    View role details
                                                 </span>
-                                            )}
-                                            {employmentType && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f4] px-3 py-1 font-medium text-[#2d4249]">
-                                                    <FiBriefcase className="text-[#066ac0]" />
-                                                    {employmentType}
-                                                </span>
-                                            )}
+                                                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e9f2fb] text-[#066ac0] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-[#066ac0] group-hover:text-white">
+                                                    <FiArrowUpRight className="h-4 w-4" />
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
+                                </Link>
+                            )
+                        })}
 
-                                    {/* Bottom CTA Bar */}
-                                    <div className="mt-6 flex items-center justify-between border-t border-[#f0f4f2] pt-4">
-                                        <span className="text-xs font-bold text-[#066ac0] group-hover:underline">
-                                            View role details
-                                        </span>
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e9f2fb] text-[#066ac0] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-[#066ac0] group-hover:text-white">
-                                            <FiArrowUpRight className="h-4 w-4" />
-                                        </div>
-                                    </div>
-                                </div>
+                        {filteredCareers.length === 0 && (
+                            <div className='md:col-span-3 text-center py-20 text-black/40'>
+                                {selectedCategory || selectedLocation || search
+                                    ? 'No openings match your filters right now.'
+                                    : 'No open roles right now. Check back soon.'}
                             </div>
-                        </Link>
-                    )
-                })}
-
-                {filteredCareers.length === 0 && (
-                    <div className='md:col-span-3 text-center py-20 text-black/40'>
-                        No openings match your filters right now.
-                    </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>
