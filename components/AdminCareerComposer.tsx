@@ -10,13 +10,17 @@ export type Career = {
     title: string
     category: string
     requirements: string[]
+    workMode?: string
+    salary?: string
     description: string
     shouldHave: string[]
     status: 'Published' | 'Draft'
     image?: string
+    site?: 'main' | 'uk'
 }
 
 type Props = {
+    site?: 'main' | 'uk'
     onClose: () => void
     onSubmit: (event: FormEvent<HTMLFormElement>) => void
     submitting: boolean
@@ -24,11 +28,13 @@ type Props = {
 }
 
 export default function AdminCareerComposer({
+    site = 'main',
     onClose,
     onSubmit,
     submitting,
     initialCareer,
 }: Props) {
+    const isUk = site === 'uk'
     const isEditing = Boolean(initialCareer)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [status, setStatus] = useState<'Published' | 'Draft'>(
@@ -45,9 +51,11 @@ export default function AdminCareerComposer({
     const [imageUrlInput, setImageUrlInput] = useState<string>('')
     const [fileName, setFileName] = useState<string>('')
 
-    const location = initialCareer?.requirements?.[0] || 'Enugu, Nigeria'
-    const employmentType = initialCareer?.requirements?.[1] || 'Fulltime'
+    const location = initialCareer?.requirements?.[0] || (isUk ? 'London, UK' : 'Enugu, Nigeria')
+    const employmentType = initialCareer?.requirements?.[1] || (isUk ? 'Full-time' : 'Fulltime')
     const gender = initialCareer?.requirements?.[2] || 'Female/Male'
+    const workMode = initialCareer?.workMode || initialCareer?.requirements?.[2] || 'Hybrid'
+    const salary = initialCareer?.salary || ''
     const shouldHaveText = initialCareer?.shouldHave?.join('\n') || ''
 
     const handleFile = (file: File) => {
@@ -109,11 +117,24 @@ export default function AdminCareerComposer({
             <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-2xl sm:p-8">
                 <div className="flex justify-between items-start border-b border-[#edf1ef] pb-4">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#066ac0]">
-                            {isEditing ? 'Update opening' : 'New opening'}
-                        </p>
+                        <div className="flex items-center gap-2">
+                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#066ac0]">
+                                {isEditing ? 'Update opening' : 'New opening'}
+                            </p>
+                            <span
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                    isUk
+                                        ? 'bg-[#e9f2fb] text-[#066ac0]'
+                                        : 'bg-[#e6f4f1] text-[#267d73]'
+                                }`}
+                            >
+                                {isUk ? '🇬🇧 UK Site' : 'Main Site'}
+                            </span>
+                        </div>
                         <h2 className="mt-1 font-heading text-2xl font-bold text-[#0f242b]">
-                            {isEditing ? 'Edit job opening' : 'Add a job opening'}
+                            {isEditing
+                                ? `Edit ${isUk ? 'UK ' : ''}job opening`
+                                : `Add a ${isUk ? 'UK ' : ''}job opening`}
                         </h2>
                     </div>
                     <button
@@ -161,12 +182,26 @@ export default function AdminCareerComposer({
                                 defaultValue={initialCareer?.category || 'Operations'}
                                 className="w-full rounded-xl border border-[#d9e5e1] bg-white px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
                             >
-                                <option>Marketing</option>
-                                <option>Sales</option>
-                                <option>Operations</option>
-                                <option>Technology</option>
-                                <option>Customer Service</option>
-                                <option>Design</option>
+                                {isUk ? (
+                                    <>
+                                        <option>Engineering</option>
+                                        <option>Operations</option>
+                                        <option>Growth &amp; Partnerships</option>
+                                        <option>Product &amp; Design</option>
+                                        <option>Customer Experience</option>
+                                        <option>Marketing</option>
+                                        <option>Sales</option>
+                                    </>
+                                ) : (
+                                    <>
+                                        <option>Marketing</option>
+                                        <option>Sales</option>
+                                        <option>Operations</option>
+                                        <option>Technology</option>
+                                        <option>Customer Service</option>
+                                        <option>Design</option>
+                                    </>
+                                )}
                             </select>
                         </label>
 
@@ -210,16 +245,47 @@ export default function AdminCareerComposer({
                             />
                         </label>
 
-                        <label className="block sm:col-span-2">
-                            <span className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#718187]">
-                                Gender preference
-                            </span>
-                            <input
-                                name="gender"
-                                defaultValue={gender}
-                                className="w-full rounded-xl border border-[#d9e5e1] px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
-                            />
-                        </label>
+                        {isUk ? (
+                            <>
+                                <label className="block">
+                                    <span className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#718187]">
+                                        Work mode
+                                    </span>
+                                    <select
+                                        name="workMode"
+                                        defaultValue={workMode}
+                                        className="w-full rounded-xl border border-[#d9e5e1] bg-white px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
+                                    >
+                                        <option>Hybrid</option>
+                                        <option>Remote (UK)</option>
+                                        <option>On-site</option>
+                                    </select>
+                                </label>
+
+                                <label className="block">
+                                    <span className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#718187]">
+                                        Salary range
+                                    </span>
+                                    <input
+                                        name="salary"
+                                        defaultValue={salary}
+                                        placeholder="e.g. £45,000 – £60,000"
+                                        className="w-full rounded-xl border border-[#d9e5e1] px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
+                                    />
+                                </label>
+                            </>
+                        ) : (
+                            <label className="block sm:col-span-2">
+                                <span className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#718187]">
+                                    Gender preference
+                                </span>
+                                <input
+                                    name="gender"
+                                    defaultValue={gender}
+                                    className="w-full rounded-xl border border-[#d9e5e1] px-4 py-3 text-sm outline-none focus:border-[#066ac0]"
+                                />
+                            </label>
+                        )}
                     </div>
 
                     {/* Image Upload Space */}
