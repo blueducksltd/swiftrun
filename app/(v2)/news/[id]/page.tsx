@@ -5,6 +5,7 @@ import BuiltAroundYou from "@/components/BuiltAroundYou";
 import DownloadTheAppBtn from "@/components/DownloadTheAppBtn";
 import SectionHeaderTexts from "@/components/SectionHeaderTexts";
 import clientPromise from "@/lib/mongodb";
+import { buildSiteFilter } from "@/lib/site";
 import { ObjectId } from "mongodb";
 
 export const runtime = "nodejs";
@@ -14,14 +15,14 @@ type Blog = { id: string; title: string; content: string; category: string; imag
 async function getBlog(id: string): Promise<Blog | null> {
     if (!ObjectId.isValid(id)) return null;
     const client = await clientPromise;
-    const blog = await client.db("swiftrun").collection("blogs").findOne({ _id: new ObjectId(id), status: "Published" });
+    const blog = await client.db("swiftrun").collection("blogs").findOne({ _id: new ObjectId(id), status: "Published", ...buildSiteFilter("main") });
     if (!blog) return null;
     return { id: blog._id.toString(), title: blog.title, content: blog.content, category: blog.category, image: blog.image || "", likes: Number(blog.likes || 0), date: new Date(blog.createdAt).toLocaleDateString("en-US", { month: "long", day: "2-digit", year: "numeric" }) };
 }
 
 async function getRelatedBlogs(id: string) {
     const client = await clientPromise;
-    const blogs = await client.db("swiftrun").collection("blogs").find({ status: "Published", _id: { $ne: new ObjectId(id) } }).sort({ createdAt: -1 }).limit(2).toArray();
+    const blogs = await client.db("swiftrun").collection("blogs").find({ status: "Published", _id: { $ne: new ObjectId(id) }, ...buildSiteFilter("main") }).sort({ createdAt: -1 }).limit(2).toArray();
     return blogs.map((blog) => ({ id: blog._id.toString(), title: blog.title, category: blog.category, image: blog.image || "", date: new Date(blog.createdAt).toLocaleDateString("en-US", { month: "long", day: "2-digit", year: "numeric" }) }));
 }
 

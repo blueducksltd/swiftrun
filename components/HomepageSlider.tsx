@@ -10,16 +10,18 @@ type PublishedPartner = {
     image: string;
     logo: string;
     url: string;
+    site?: string;
 };
 
 export default function HomepageSlider() {
     const [partners, setPartners] = useState<PublishedPartner[]>([]);
 
     useEffect(() => {
-        fetch("/api/partners")
+        fetch("/api/partners?site=main", { cache: "no-store" })
             .then(async (response) => {
                 if (!response.ok) throw new Error("Failed to load partners");
-                setPartners(await response.json() as PublishedPartner[]);
+                const data = (await response.json()) as PublishedPartner[];
+                setPartners(data.filter((partner) => partner.site !== "uk"));
             })
             .catch(() => setPartners([]));
     }, []);

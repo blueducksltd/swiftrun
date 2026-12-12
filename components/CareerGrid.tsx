@@ -140,6 +140,7 @@ type CareerItem = {
     description?: string
     shouldHave?: string[]
     image?: string
+    site?: string
 }
 
 function getCategoryTheme(category: string) {
@@ -218,10 +219,11 @@ export default function CareerGrid() {
     const [search, setSearch] = useState('')
     useEffect(() => {
         let isMounted = true
-        fetch('/api/careers')
+        fetch('/api/careers?site=main', { cache: 'no-store' })
             .then(async (response) => {
                 if (response.ok && isMounted) {
-                    setDatabaseCareers((await response.json()) as CareerItem[])
+                    const data = (await response.json()) as CareerItem[]
+                    setDatabaseCareers(data.filter((item) => item.site !== 'uk'))
                 }
             })
             .catch(() => undefined)

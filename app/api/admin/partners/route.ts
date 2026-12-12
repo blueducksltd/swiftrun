@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { del } from "@vercel/blob";
 import clientPromise from "@/lib/mongodb";
 import { isAdminRequest, unauthorized } from "@/lib/admin-auth";
+import { buildSiteFilter, parseSiteScope, SiteScope } from "@/lib/site";
 
 export const runtime = "nodejs";
 
@@ -13,13 +14,15 @@ type PartnerInput = {
     image?: string;
     logo?: string;
     url?: string;
+    site?: SiteScope;
 };
 
 export async function GET(request: NextRequest) {
     if (!isAdminRequest(request)) return unauthorized();
     try {
+        const site = parseSiteScope(new URL(request.url).searchParams.get("site"));
         const client = await clientPromise;
-        const partners = await client.db("swiftrun").collection("partners").find({}).sort({ createdAt: -1 }).toArray();
+        const partners = await client.db("swiftrun").collection("partners").find(buildSiteFilter(site)).sort({ createdAt: -1 }).toArray();
         return NextResponse.json(partners.map((partner) => ({
             id: partner._id.toString(),
             name: partner.name,
@@ -29,6 +32,7 @@ export async function GET(request: NextRequest) {
             logo: partner.logo,
             url: partner.url,
             status: partner.status,
+            site: parseSiteScope(partner.site),
             createdAt: partner.createdAt,
         })));
     } catch (error) {
@@ -41,9 +45,10 @@ export async function POST(request: NextRequest) {
     if (!isAdminRequest(request)) return unauthorized();
     try {
         const body = (await request.json()) as PartnerInput;
+        const site = parseSiteScope(body.site);
         const name = body.name?.trim();
         const category = body.category?.trim() || "Other";
-        const location = body.location?.trim() || "Lagos, NG";
+        const location = body.location?.trim() || (site === "uk" ? "London, UK" : "Lagos, NG");
         const image = body.image?.trim() || "";
         const logo = body.logo?.trim() || "";
         const url = body.url?.trim();
@@ -53,7 +58,7 @@ export async function POST(request: NextRequest) {
         }
         try { new URL(url); } catch { return NextResponse.json({ error: "Enter a valid partner URL" }, { status: 400 }); }
 
-        const partner = { name, category, location, image, logo, url, status: "Draft", createdAt: new Date() };
+        const partner = { name, category, location, image, logo, url, status: "Draft", site, createdAt: new Date() };
         const client = await clientPromise;
         const result = await client.db("swiftrun").collection("partners").insertOne(partner);
 
