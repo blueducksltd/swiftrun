@@ -24,6 +24,7 @@ export type SharedCheckout = {
   gross_delivery_fee_minor?: number;
   delivery_discount_minor?: number;
   delivery_fee_minor: number;
+  vehicle_label?: string;
   service_charge_minor: number;
   payment_processing_fee_minor: number;
   tax_minor: number;
@@ -228,7 +229,7 @@ export default function CheckoutClient({
           {grossDelivery > 0 || checkout.delivery_fee_minor > 0 ? (
             <div className="flex justify-between gap-4 text-slate-600">
               <dt className="flex flex-wrap items-center gap-2">
-                <span>Delivery</span>
+                <span>{checkout.vehicle_label ? `Delivery by ${checkout.vehicle_label.toLowerCase()}` : "Delivery"}</span>
                 {deliveryDiscount > 0 ? (
                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                     {checkout.promotion?.percent
